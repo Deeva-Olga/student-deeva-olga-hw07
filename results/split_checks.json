@@ -1,0 +1,12 @@
+{
+  "no_overlap": true,
+  "overlap_tv": 0,
+  "overlap_tt": 0,
+  "overlap_vt": 0,
+  "time_order_ok": true,
+  "train_val_violations": 0,
+  "val_test_violations": 0,
+  "row_count_ok": true,
+  "total_rows": 20000263,
+  "sum_parts": 20000263
+}

@@ -1,0 +1,35 @@
+{
+  "best_config_phase1": {
+    "rank": 128,
+    "regParam": 0.1,
+    "maxIter": 10,
+    "P@10": 0.5006
+  },
+  "best_config_phase2": {
+    "rank": 64,
+    "regParam": 0.1,
+    "maxIter": 20,
+    "fit_seconds": 0,
+    "RMSE": 0.8552,
+    "P@10": 0.5001
+  },
+  "final_model": {
+    "rank": 64,
+    "regParam": 0.1,
+    "maxIter": 10,
+    "train_sample_fraction": 0.05,
+    "fit_time_seconds": 44.29
+  },
+  "test_metrics": {
+    "RMSE": 1.1204,
+    "MAE": 0.8781,
+    "P@10": 0.1001,
+    "R@10": 0.9165,
+    "MAP@10": 0.9168,
+    "user_coverage": 0.619,
+    "list_coverage": 0.0002,
+    "catalog_coverage": 0.3534,
+    "cold_start_users": 25792
+  },
+  "popular_movies_count": 6887
+}

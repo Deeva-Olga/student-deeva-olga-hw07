@@ -1,0 +1,17 @@
+{
+  "total_rows": 20000263,
+  "n_train": 13938678,
+  "n_val": 2996238,
+  "n_test": 3065347,
+  "n_users": 138493,
+  "n_movies": 25860,
+  "users_without_val": 0,
+  "users_without_test": 0,
+  "users_cold_start": 0,
+  "movies_cold_start": 5192,
+  "split_ratios": {
+    "train": 0.6969,
+    "val": 0.1498,
+    "test": 0.1533
+  }
+}
