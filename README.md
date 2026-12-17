@@ -1,72 +1,42 @@
-# ДЗ 7: Рекомендательные системы (MovieLens 20M)
+Источник и контрольный срез
+В качестве источника используются локальные CSV-файлы (raw_customers.csv, raw_orders.csv), имитирующие выгрузку из системы E-commerce.
+Контрольный срез: 3 клиента, 4 заказа за период с 2023-10-01 по 2023-10-02. 
+Требование
+Построить ежедневный отчет для коммерческого директора, показывающий выручку и количество заказов в разрезе регионов клиентов. Ключевое требование: регион клиента должен фиксироваться на момент совершения покупки (историческая атрибуция).
+Схема и гранулярность
+Гранулярность факта: Одна строка таблицы fct_orders — это один уникальный заказ (order_id).
+Схема: Звезда (Star Schema).
+Факт: fct_orders (ключи: customer_sk, date_sk).
+Измерения: dim_customers (SCD Type 2), dim_date.
+Витрина: mart_daily_sales (агрегация по дню и региону).
+Решение по истории (SCD2)
+Для измерения dim_customers используется стратегия SCD Type 2 через механизм dbt snapshots.
+Обоснование: Если клиент переедет из региона "North" в "South", мы не должны переписывать его прошлые заказы. SCD2 позволяет хранить интервалы времени (dbt_valid_from, dbt_valid_to), что гарантирует корректную атрибуцию исторической выручки.
+Версии инструментов
+OS: Ubuntu 24.04 (WSL2)
+Python: 3.12
+PostgreSQL: 16
+Apache Airflow: 2.9.3
+dbt-core: 1.12.5, dbt-postgres: 1.11.0
 
-## Требования к окружению
-- Python 3.12+
-- PySpark 3.5.1, pandas, numpy, scikit-learn, pytest, pyyaml
-- Локальный режим Spark (`local[2]`) с 2-4GB RAM для драйвера
+Команды запуска с нуля
+# 1. Подготовка окружения и БД
+sudo apt install postgresql python3-venv -y
+sudo -u postgres psql -c "CREATE USER airflow WITH PASSWORD 'airflow';"
+sudo -u postgres psql -c "CREATE DATABASE dwh OWNER airflow;"
 
-## Последовательность команд
+# 2. Установка зависимостей
+python3 -m venv venv && source venv/bin/activate
+pip install apache-airflow==2.9.3 dbt-postgres psycopg2-binary pandas setuptools
 
-### 1. Скачивание данных
-```bash
-cd homework_07/data
-wget --no-check-certificate https://files.grouplens.org/datasets/movielens/ml-20m.zip
-unzip ml-20m.zip
-cp ml-20m/README.txt ..
-```
-2. Временное разбиение и проверки
-```bash
-python src/prepare.py
-```
-Результат: data/train.parquet, data/val.parquet, data/test.parquet, results/split_profile.json, results/split_checks.json
-3. Запуск тестов разбиения
-```bash
-python -m pytest tests/test_split.py -v
-```
-4. Настройка ALS (Фаза 1: 6 конфигураций)
-```bash
-python src/train_als.py
-```
-Результат: results/raw_measurements.csv (6 строк с метриками)
-5. Подсчёт P@10 для всех конфигураций
-```bash
-python src/compute_all_p10.py
-```
-Результат: обновлённый results/raw_measurements.csv с P@10 для всех 6 конфигов
-6. Фаза 2 и финальная модель
-```bash
-python src/run_phase2.py  # maxIter=20 (может упасть с StackOverflow)
-python src/run_final.py   # финальная модель + метрики + top10 + популярность
-```
-Результат: results/metrics.json, results/coverage.json, results/top10.parquet
-7. Запуск тестов рекомендаций
-```bash
-python -m pytest tests/test_recommend.py -v
-```
-8. Генерация отчёта
-```bash
-cat report.md
-```
-Ожидаемые выходные файлы
-- results/split_profile.json — профиль разбиения и холодного старта
-- results/split_checks.json — результаты автоматических проверок
-- results/raw_measurements.csv — полная таблица запусков ALS
-- results/metrics.json — метрики финальной модели на тесте
-- results/coverage.json — покрытия (пользователи, списки, каталог)
-- results/top10.parquet — топ-10 рекомендаций для тестовых пользователей
-- report.md — полный текстовый отчёт с ответами на теоретические вопросы
-Оценка требуемых ресурсов
-- Память: 2-4 GB RAM (достаточно для обработки 20M строк в режиме local[2])
-- Время:
-  - Подготовка данных: ~5 мин
-  - ALS Фаза 1 (6 конфигов): ~30 мин
-  - ALS Фаза 2 (2 конфига): ~20 мин (может упасть)
-  - Финальная модель: ~1 мин
-  - Тесты: ~2 мин
-  - Итого: ~60 минут
-- Диск: ~500 МБ для всех parquet-файлов и результатов
-Известные проблемы
-StackOverflowError при maxIter=20: известный баг Spark ALS при глубоком DAG на машинах с ограниченной памятью. Финальная модель обучена с maxIter=10.
-Низкое покрытие списков (0.02%): ALS с coldStartStrategy="drop" не генерирует рекомендации для пользователей без факторов.
-Лицензия данных
-MovieLens 20M лицензирован под Creative Commons Attribution-NonCommercial 4.0 International License. Подробности в README.txt.
+# 3. Инициализация Airflow
+export AIRFLOW_HOME=~/airflow
+export AIRFLOW__CORE__LOAD_EXAMPLES=False
+airflow db init && airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@example.com
+
+# 4. Запуск сервисов
+airflow webserver --port 8080 --host 0.0.0.0
+# (в другом терминале) airflow scheduler
+
+# 5. Запуск dbt вручную (опционально)
+cd dbt_project && dbt deps && dbt run --profiles-dir .
