@@ -1,0 +1,35 @@
+# Контракт данных для ДЗ 7: Рекомендательные системы (MovieLens 20M)
+
+source: "https://grouplens.org/datasets/movielens/20m/"
+license: "Creative Commons Attribution-NonCommercial 4.0 International License"
+readme: "README.txt (скопирован из архива ml-20m)"
+
+# Основной файл
+ratings_file: "data/ml-20m/ratings.csv"
+
+# Параметры разбиения
+split:
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+
+# ALS параметры
+als:
+  implicitPrefs: false
+  ratingCol: "rating"
+  userCol: "userId"
+  itemCol: "movieId"
+  seed: 42
+  rank: [32, 64, 128]
+  regParam: [0.05, 0.1]
+  maxIter: [10, 20]
+
+# Метрики
+metrics:
+  k: 10
+  relevance_threshold: 4.0
+  main_metric: "P@10"
+
+# Холодный старт
+cold_start:
+  min_ratings_for_popularity: 100
